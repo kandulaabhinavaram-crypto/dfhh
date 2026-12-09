@@ -1,0 +1,2078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DPS Corridor Showdown: Retro Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    :root {
+      --bg-dark: #140c1c;
+      --panel-bg: #26142e;
+      --accent-amber: #ffb703;
+      --accent-pink: #ff4d8d;
+      --accent-emerald: #10b981;
+      --accent-crimson: #ef4444;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(255, 183, 3, 0.14), transparent 60%),
+        linear-gradient(180deg, #140c1c 0%, #09050d 100%);
+      font-family: 'Press Start 2P', monospace;
+      color: #fff7ed;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .font-vt {
+      font-family: 'VT323', monospace;
+    }
+
+    .arcade-cabinet {
+      position: relative;
+      width: 100%;
+      max-width: 1040px;
+      height: 100%;
+      max-height: 700px;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel-bg);
+      border: 4px solid var(--accent-amber);
+      border-radius: 10px;
+      box-shadow:
+        0 0 0 4px #4c1d95,
+        0 18px 48px rgba(0, 0, 0, 0.85),
+        inset 0 0 24px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+
+    @media (max-width: 768px) {
+      .arcade-cabinet {
+        max-height: 100dvh;
+        border-radius: 0;
+        border-width: 2px;
+        box-shadow: none;
+      }
+    }
+
+    #stage-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background: #2b193d;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Optional Crisp CRT Scanline Overlay */
+    .scanlines-active::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.34) 3px,
+        rgba(0, 0, 0, 0.34) 4px
+      );
+    }
+
+    .retro-btn {
+      font-family: 'Press Start 2P', monospace;
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      color: #140c1c;
+      border: 3px solid #fef3c7;
+      box-shadow: 0 4px 0 #78350f, 0 6px 14px rgba(0, 0, 0, 0.6);
+      transition: transform 0.06s steps(2), box-shadow 0.06s steps(2), filter 0.1s;
+    }
+    .retro-btn:hover {
+      filter: brightness(1.08);
+    }
+    .retro-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #78350f;
+    }
+
+    .hud-chip {
+      background: rgba(14, 7, 22, 0.85);
+      border: 2px solid rgba(255, 183, 3, 0.45);
+      border-radius: 6px;
+    }
+
+    .touch-pad-btn {
+      font-family: 'Press Start 2P', monospace;
+      background: linear-gradient(180deg, #3b1d5e 0%, #221038 100%);
+      border: 2px solid #a855f7;
+      box-shadow: 0 4px 0 #120721;
+      border-radius: 8px;
+      color: #fef3c7;
+      transition: transform 0.05s steps(2), background 0.08s;
+    }
+    .touch-pad-btn:active,
+    .touch-pad-btn.is-pressed {
+      transform: translateY(3px);
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      color: #140c1c;
+      border-color: #fef3c7;
+      box-shadow: 0 1px 0 #120721;
+    }
+  </style>
+</head>
+<body>
+  <div class="arcade-cabinet">
+    <!-- Top Retro Arcade HUD -->
+    <header class="bg-[#1b0e29] border-b-4 border-amber-500 px-2.5 py-2 sm:px-4 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
+      <!-- Player HP & Combo -->
+      <div class="flex items-center gap-2.5 flex-1 min-w-[155px]">
+        <div class="w-9 h-9 rounded bg-white border-2 border-emerald-400 flex items-center justify-center shrink-0">
+          <!-- Pixel DPS Shirt & Green Tie Icon -->
+          <svg viewBox="0 0 16 16" class="w-7 h-7" shape-rendering="crispEdges">
+            <rect x="3" y="3" width="10" height="11" fill="#ffffff" />
+            <rect x="2" y="4" width="12" height="4" fill="#ffffff" />
+            <rect x="7" y="4" width="2" height="8" fill="#059669" />
+            <rect x="6" y="12" width="4" height="1" fill="#059669" />
+            <rect x="4" y="8" width="2" height="2" fill="#facc15" />
+          </svg>
+        </div>
+        <div class="flex-1 max-w-[185px]">
+          <div class="flex justify-between items-center text-[9px] sm:text-[10px] text-emerald-300 mb-1">
+            <span>DPS 1P</span>
+            <span id="hud-hp-num">100</span>
+          </div>
+          <div class="w-full h-3 bg-[#09040f] border-2 border-emerald-400/80 rounded-sm overflow-hidden">
+            <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-300 transition-all duration-100" style="width: 100%;"></div>
+          </div>
+          <div id="hud-combo" class="text-[9px] text-amber-300 mt-1 h-3">COMBO x1</div>
+        </div>
+      </div>
+
+      <!-- Score, High Score & Active Buffs -->
+      <div class="flex flex-col items-center justify-center text-center px-1">
+        <div class="flex items-center gap-3 text-[10px] sm:text-xs">
+          <div>
+            <span class="text-amber-400">SCORE:</span>
+            <span id="hud-score" class="text-white">000000</span>
+          </div>
+          <div class="hidden sm:block">
+            <span class="text-pink-400">HI:</span>
+            <span id="hud-hi" class="text-amber-200">000000</span>
+          </div>
+        </div>
+        <div id="hud-buffs" class="mt-1 flex flex-wrap items-center justify-center gap-1.5 min-h-[16px] text-[8px] sm:text-[9px]">
+          <span class="text-slate-400">JALEBI BUFFS: NONE</span>
+        </div>
+      </div>
+
+      <!-- Boss HP + Scanlines / Pause / Mute Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-[165px] justify-end">
+        <div class="flex-1 max-w-[195px]">
+          <div class="flex justify-between text-[9px] sm:text-[10px] text-rose-300 mb-1">
+            <span id="hud-boss-tag">BHATT</span>
+            <span id="hud-boss-pct">100%</span>
+          </div>
+          <div class="w-full h-3.5 bg-[#09040f] border-2 border-rose-500 rounded-sm overflow-hidden">
+            <div id="hud-boss-bar" class="h-full bg-gradient-to-r from-rose-600 via-red-500 to-amber-400 transition-all duration-100" style="width: 100%;"></div>
+          </div>
+          <div id="hud-totem-status" class="text-[8px] text-pink-300 mt-1 truncate">
+            TOTEMS: SHARMILA + GAURI LINKED
+          </div>
+        </div>
+
+        <button id="btn-scanlines" title="Toggle Scanlines" class="hud-chip px-2 py-1.5 text-[9px] text-amber-300 hover:border-amber-300 cursor-pointer">
+          CRT
+        </button>
+        <button id="btn-pause" title="Pause Game (P / Esc)" class="hud-chip px-2 py-1.5 text-[9px] text-cyan-300 hover:border-cyan-300 cursor-pointer">
+          II
+        </button>
+        <button id="btn-mute" title="Toggle Retro Chiptune Audio" class="hud-chip px-2 py-1.5 text-[9px] text-lime-300 hover:border-lime-300 cursor-pointer">
+          SFX
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Arcade Screen -->
+    <div id="stage-wrap" class="scanlines-active">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- START SCREEN -->
+      <div id="start-overlay" class="absolute inset-0 bg-[#0d0614]/88 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 z-20">
+        <div class="bg-[#231236] border-4 border-amber-400 rounded-lg max-w-xl w-full p-4 sm:p-6 text-center shadow-2xl">
+          <div class="text-[9px] sm:text-[10px] text-pink-400 tracking-widest uppercase mb-2">
+            ★ 16-BIT CORRIDOR ARCADE ★
+          </div>
+          <h1 class="text-lg sm:text-2xl text-amber-300 leading-snug mb-2 drop-shadow-[0_3px_0_#78350f]">
+            DPS CORRIDOR SHOWDOWN
+          </h1>
+          <div class="text-[10px] sm:text-xs text-emerald-300 mb-4">
+            RETRO EDITION
+          </div>
+
+          <p class="font-vt text-xl sm:text-2xl text-amber-100 leading-tight mb-4">
+            You are the <span class="text-white font-bold">DPS White-Shirt + Green Tie</span> hero!
+            <span class="text-pink-400">SHARMILA</span> &amp; <span class="text-amber-300">GAURI</span> totems beam healing energy into <span class="text-rose-400">RHINO BHATT</span>—shoot/hit the totems to break their tether and eat syrupy <span class="text-orange-400">JALEBIS</span> for power-ups!
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left text-[9px] sm:text-[10px] bg-[#140921] border-2 border-purple-700/70 rounded p-3 mb-4">
+            <div><span class="text-amber-300">MOVE:</span> A/D or ◀/▶</div>
+            <div><span class="text-amber-300">JUMP (2x):</span> W / ▲ / Space</div>
+            <div><span class="text-amber-300">DASH:</span> Shift / K</div>
+            <div><span class="text-amber-300">ATTACK:</span> J / Z / Click</div>
+          </div>
+
+          <button id="btn-start" class="retro-btn w-full py-3.5 px-4 rounded text-xs sm:text-sm uppercase tracking-wider cursor-pointer">
+            ▶ INSERT COIN / START BATTLE
+          </button>
+        </div>
+      </div>
+
+      <!-- PAUSE SCREEN -->
+      <div id="pause-overlay" class="hidden absolute inset-0 bg-[#0d0614]/80 flex items-center justify-center p-4 z-20">
+        <div class="bg-[#231236] border-4 border-cyan-400 rounded-lg max-w-sm w-full p-5 text-center shadow-2xl">
+          <h2 class="text-lg text-cyan-300 mb-3">GAME PAUSED</h2>
+          <p class="font-vt text-xl text-purple-200 mb-5">
+            Rhino Bhatt is catching her breath in the corridor...
+          </p>
+          <div class="flex flex-col gap-2.5">
+            <button id="btn-resume" class="retro-btn w-full py-3 rounded text-xs uppercase cursor-pointer">
+              ▶ RESUME
+            </button>
+            <button id="btn-pause-restart" class="touch-pad-btn w-full py-2.5 rounded text-[10px] uppercase cursor-pointer">
+              ↻ RESTART STAGE
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- END SCREEN (WIN / LOSE) -->
+      <div id="end-overlay" class="hidden absolute inset-0 bg-[#0d0614]/88 flex items-center justify-center p-4 z-20">
+        <div id="end-box" class="bg-[#231236] border-4 border-amber-400 rounded-lg max-w-md w-full p-5 sm:p-6 text-center shadow-2xl">
+          <div id="end-kicker" class="text-[9px] text-amber-300 uppercase tracking-widest mb-2">
+            STAGE CLEAR
+          </div>
+          <h2 id="end-heading" class="text-lg sm:text-xl text-amber-300 leading-snug mb-2">
+            BHATT DEFEATED!
+          </h2>
+          <p id="end-desc" class="font-vt text-xl sm:text-2xl text-amber-100 leading-tight mb-4">
+            The corridor belongs to the white shirt &amp; green tie!
+          </p>
+
+          <div class="bg-[#140921] border-2 border-purple-700 rounded p-3 mb-5 space-y-2 text-[10px]">
+            <div class="flex justify-between">
+              <span class="text-slate-400">SCORE:</span>
+              <span id="end-score" class="text-amber-300">000000</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">HIGH SCORE:</span>
+              <span id="end-hi" class="text-pink-400">000000</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">MAX COMBO:</span>
+              <span id="end-combo" class="text-emerald-300">x1</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">JALEBIS EATEN:</span>
+              <span id="end-jalebis" class="text-orange-400">0</span>
+            </div>
+          </div>
+
+          <button id="btn-retry" class="retro-btn w-full py-3.5 px-4 rounded text-xs uppercase tracking-wider cursor-pointer">
+            ↻ PLAY AGAIN
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Retro Arcade Touch / Click Controls -->
+    <footer class="bg-[#1b0e29] border-t-4 border-purple-700 px-2.5 py-2 flex items-center justify-between gap-2 z-20">
+      <div class="flex items-center gap-2">
+        <button id="pad-left" class="touch-pad-btn w-12 h-11 sm:w-11 sm:h-10 flex items-center justify-center text-sm" aria-label="Move Left">◀</button>
+        <button id="pad-right" class="touch-pad-btn w-12 h-11 sm:w-11 sm:h-10 flex items-center justify-center text-sm" aria-label="Move Right">▶</button>
+      </div>
+
+      <div class="hidden lg:block text-[9px] text-purple-300 tracking-wide">
+        [A/D] MOVE • [W/SPACE] JUMP • [SHIFT/K] DASH • [J/Z/CLICK] FIRE • [P] PAUSE
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="pad-dash" class="touch-pad-btn px-2.5 h-11 sm:h-10 text-[9px] text-cyan-300">DASH</button>
+        <button id="pad-jump" class="touch-pad-btn px-3 h-11 sm:h-10 text-[9px] text-amber-300">JUMP</button>
+        <button id="pad-fire" class="touch-pad-btn px-3.5 h-11 sm:h-10 text-[9px] text-orange-300 border-amber-400">FIRE</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * DPS CORRIDOR SHOWDOWN: RETRO EDITION
+     * Authentic 8-bit / 16-bit Arcade Action Game
+     */
+
+    // =========================================================================
+    // 1. RETRO CHIPTUNE / WEB AUDIO SYNTHESIZER
+    // =========================================================================
+    class RetroAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      tone(freq, endFreq, dur, type = 'square', gainVal = 0.08, delay = 0) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const t0 = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (endFreq && endFreq !== freq) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(25, endFreq), t0 + dur);
+          }
+          gain.gain.setValueAtTime(gainVal, t0);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.01);
+        } catch (err) {}
+      }
+
+      shoot(powered = false) {
+        if (powered) {
+          this.tone(740, 1280, 0.08, 'square', 0.07);
+          this.tone(980, 1480, 0.09, 'triangle', 0.06, 0.02);
+        } else {
+          this.tone(620, 920, 0.07, 'square', 0.065);
+        }
+      }
+
+      jump(doubleJump = false) {
+        if (doubleJump) {
+          this.tone(420, 960, 0.12, 'square', 0.07);
+        } else {
+          this.tone(240, 620, 0.11, 'square', 0.075);
+        }
+      }
+
+      dash() {
+        this.tone(540, 160, 0.11, 'sawtooth', 0.08);
+      }
+
+      hitBoss() {
+        this.tone(175, 85, 0.08, 'square', 0.085);
+      }
+
+      totemBreak() {
+        this.tone(330, 660, 0.1, 'square', 0.1, 0);
+        this.tone(440, 880, 0.12, 'square', 0.1, 0.08);
+        this.tone(660, 1320, 0.18, 'triangle', 0.11, 0.16);
+      }
+
+      totemRespawn() {
+        this.tone(220, 330, 0.14, 'triangle', 0.08, 0);
+        this.tone(330, 440, 0.16, 'triangle', 0.08, 0.12);
+      }
+
+      jalebiPickup() {
+        const arp = [523.25, 659.25, 783.99, 1046.5];
+        arp.forEach((f, idx) => {
+          this.tone(f, f * 1.05, 0.08, 'square', 0.08, idx * 0.055);
+        });
+      }
+
+      playerHurt() {
+        this.tone(220, 75, 0.18, 'sawtooth', 0.11);
+      }
+
+      bossStomp() {
+        this.tone(120, 42, 0.24, 'sawtooth', 0.12);
+      }
+
+      winFanfare() {
+        const seq = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        seq.forEach((f, i) => {
+          this.tone(f, f, 0.14, 'square', 0.09, i * 0.11);
+        });
+      }
+
+      loseTune() {
+        const seq = [392.0, 349.23, 311.13, 261.63];
+        seq.forEach((f, i) => {
+          this.tone(f, f * 0.92, 0.2, 'sawtooth', 0.09, i * 0.16);
+        });
+      }
+    }
+
+    const audio = new RetroAudio();
+
+    // =========================================================================
+    // 2. CANVAS & LOGICAL RETRO RESOLUTION
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const stageWrap = document.getElementById('stage-wrap');
+
+    // Internal pixel-art canvas dimensions
+    const W = 800;
+    const H = 450;
+    const FLOOR_Y = 392;
+
+    canvas.width = W;
+    canvas.height = H;
+    ctx.imageSmoothingEnabled = false;
+
+    // =========================================================================
+    // 3. PERSISTENT HIGH SCORE & GAME STATE
+    // =========================================================================
+    const HI_STORAGE_KEY = 'dps_corridor_retro_hi_v1';
+    let highScore = 0;
+    try {
+      highScore = parseInt(localStorage.getItem(HI_STORAGE_KEY) || '0', 10) || 0;
+    } catch (e) {
+      highScore = 0;
+    }
+
+    function saveHighScore(val) {
+      if (val > highScore) {
+        highScore = Math.floor(val);
+        try {
+          localStorage.setItem(HI_STORAGE_KEY, String(highScore));
+        } catch (e) {}
+      }
+    }
+
+    const platforms = [
+      { x: 105, y: 292, w: 145, h: 14 },
+      { x: 550, y: 292, w: 145, h: 14 },
+      { x: 325, y: 215, w: 150, h: 14 }
+    ];
+
+    const input = {
+      left: false,
+      right: false,
+      up: false,
+      fire: false,
+      dash: false
+    };
+
+    const game = {
+      mode: 'title', // 'title' | 'playing' | 'paused' | 'victory' | 'gameover'
+      score: 0,
+      combo: 1,
+      maxCombo: 1,
+      comboDecay: 0,
+      jalebisEaten: 0,
+      hitStop: 0,
+      shake: 0,
+      jalebiSpawnTimer: 2.0,
+      beamPulse: 0,
+      projectiles: [],
+      enemyShots: [],
+      shockwaves: [],
+      jalebis: [],
+      particles: [],
+      popups: []
+    };
+
+    const player = {
+      x: 115,
+      y: FLOOR_Y - 58,
+      w: 32,
+      h: 58,
+      vx: 0,
+      vy: 0,
+      facing: 1,
+      hp: 100,
+      maxHp: 100,
+      grounded: true,
+      jumps: 2,
+      fireCd: 0,
+      dashTime: 0,
+      dashCd: 0,
+      invuln: 0,
+      animStep: 0,
+      sugarRushTimer: 0, // Rapid fire + speed boost
+      shieldTimer: 0    // Golden Jalebi shield + bonus damage
+    };
+
+    const boss = {
+      x: 585,
+      y: FLOOR_Y - 96,
+      w: 124,
+      h: 96,
+      vx: 0,
+      vy: 0,
+      facing: -1,
+      hp: 900,
+      maxHp: 900,
+      state: 'stalk', // 'stalk' | 'windup' | 'charge' | 'stagger' | 'stompJump' | 'slipVolley'
+      timer: 1.4,
+      chargeDir: -1,
+      flash: 0,
+      stride: 0,
+      enraged: false,
+      healAccum: 0
+    };
+
+    // Ender-Dragon-style Sharmila & Gauri Totems beaming healing energy into Rhino Bhatt
+    const totems = [
+      {
+        id: 'SHARMILA',
+        label: 'SHARMILA',
+        x: 155,
+        y: 128,
+        w: 38,
+        h: 46,
+        hp: 95,
+        maxHp: 95,
+        alive: true,
+        respawnTimer: 0,
+        bobPhase: 0,
+        color: '#ff4d8d',
+        glowColor: '#fbcfe8',
+        healRate: 14 // HP per second healed into Rhino Bhatt
+      },
+      {
+        id: 'GAURI',
+        label: 'GAURI',
+        x: 607,
+        y: 128,
+        w: 38,
+        h: 46,
+        hp: 95,
+        maxHp: 95,
+        alive: true,
+        respawnTimer: 0,
+        bobPhase: Math.PI,
+        color: '#ffb703',
+        glowColor: '#fef08a',
+        healRate: 14
+      }
+    ];
+
+    // =========================================================================
+    // 4. POPUPS, PARTICLES & COMBAT HELPERS
+    // =========================================================================
+    function addPopup(x, y, text, color = '#ffb703', scale = 1) {
+      game.popups.push({
+        x,
+        y,
+        text,
+        color,
+        scale,
+        vy: -38,
+        life: 1.05,
+        maxLife: 1.05
+      });
+    }
+
+    function addSparks(x, y, color, count = 10, speed = 170) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 35 + Math.random() * speed;
+        game.particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 50,
+          size: Math.random() < 0.5 ? 4 : 6,
+          color,
+          life: 0.35 + Math.random() * 0.35,
+          maxLife: 0.7
+        });
+      }
+    }
+
+    function registerHitCombo() {
+      game.combo = Math.min(12, game.combo + 1);
+      if (game.combo > game.maxCombo) game.maxCombo = game.combo;
+      game.comboDecay = 3.2;
+    }
+
+    function resetCombo() {
+      game.combo = 1;
+      game.comboDecay = 0;
+    }
+
+    function overlaps(a, b) {
+      return (
+        a.x < b.x + b.w &&
+        a.x + a.w > b.x &&
+        a.y < b.y + b.h &&
+        a.y + a.h > b.y
+      );
+    }
+
+    function spawnJalebi() {
+      if (game.jalebis.length >= 3) return;
+
+      const spots = [
+        { x: 162, y: 256 },
+        { x: 384, y: 178 },
+        { x: 606, y: 256 },
+        { x: 255, y: FLOOR_Y - 34 },
+        { x: 525, y: FLOOR_Y - 34 }
+      ];
+      const spot = spots[Math.floor(Math.random() * spots.length)];
+
+      // Power-up types from Jalebis:
+      // 'SUGAR_RUSH' = Rapid fire + speed boost + heal
+      // 'GOLDEN_JALEBI' = Shield + extra damage + heal
+      const roll = Math.random();
+      const kind = roll < 0.5 ? 'SUGAR_RUSH' : 'GOLDEN_JALEBI';
+
+      game.jalebis.push({
+        x: spot.x,
+        y: spot.y,
+        w: 28,
+        h: 28,
+        kind,
+        bob: Math.random() * Math.PI * 2,
+        ttl: 13
+      });
+    }
+
+    function doJump() {
+      if (game.mode !== 'playing') return;
+      if (player.jumps > 0) {
+        const isSecond = player.jumps === 1;
+        const jumpVel = player.sugarRushTimer > 0 ? -525 : -475;
+        player.vy = jumpVel;
+        player.grounded = false;
+        player.jumps--;
+        audio.jump(isSecond);
+        addSparks(player.x + player.w / 2, player.y + player.h, isSecond ? '#38bdf8' : '#fef3c7', 7, 100);
+      }
+    }
+
+    function doDash() {
+      if (game.mode !== 'playing') return;
+      if (player.dashCd <= 0 && player.dashTime <= 0) {
+        player.dashTime = 0.17;
+        player.dashCd = 0.72;
+        player.invuln = Math.max(player.invuln, 0.24);
+        player.vx = player.facing * 610;
+        player.vy = 0;
+        audio.dash();
+        addSparks(player.x + player.w / 2, player.y + player.h / 2, '#22d3ee', 9, 140);
+      }
+    }
+
+    function hurtPlayer(rawDmg, msg) {
+      if (player.invuln > 0 || game.mode !== 'playing') return;
+      const dmg = player.shieldTimer > 0 ? Math.max(2, Math.ceil(rawDmg * 0.45)) : rawDmg;
+      player.hp = Math.max(0, player.hp - dmg);
+      player.invuln = 0.95;
+      player.vy = -230;
+      player.vx = (player.x < boss.x ? -1 : 1) * 210;
+      game.shake = 9;
+      game.hitStop = 0.045;
+      resetCombo();
+      audio.playerHurt();
+      addSparks(player.x + player.w / 2, player.y + player.h / 2, '#fb7185', 14, 180);
+      addPopup(player.x + 16, player.y - 12, `${msg} -${dmg}`, '#fda4af', 0.95);
+
+      if (player.hp <= 0) {
+        finishGame(false);
+      }
+    }
+
+    // =========================================================================
+    // 5. GAME LIFECYCLE (START / PAUSE / FINISH)
+    // =========================================================================
+    function startNewGame() {
+      game.mode = 'playing';
+      game.score = 0;
+      game.combo = 1;
+      game.maxCombo = 1;
+      game.comboDecay = 0;
+      game.jalebisEaten = 0;
+      game.hitStop = 0;
+      game.shake = 0;
+      game.jalebiSpawnTimer = 1.4;
+      game.beamPulse = 0;
+      game.projectiles = [];
+      game.enemyShots = [];
+      game.shockwaves = [];
+      game.jalebis = [];
+      game.particles = [];
+      game.popups = [];
+
+      player.x = 115;
+      player.y = FLOOR_Y - player.h;
+      player.vx = 0;
+      player.vy = 0;
+      player.facing = 1;
+      player.hp = player.maxHp;
+      player.grounded = true;
+      player.jumps = 2;
+      player.fireCd = 0;
+      player.dashTime = 0;
+      player.dashCd = 0;
+      player.invuln = 0;
+      player.sugarRushTimer = 0;
+      player.shieldTimer = 0;
+
+      boss.x = 585;
+      boss.y = FLOOR_Y - boss.h;
+      boss.vx = 0;
+      boss.vy = 0;
+      boss.facing = -1;
+      boss.hp = boss.maxHp;
+      boss.state = 'stalk';
+      boss.timer = 1.25;
+      boss.flash = 0;
+      boss.enraged = false;
+      boss.healAccum = 0;
+
+      totems.forEach((t, idx) => {
+        t.hp = t.maxHp;
+        t.alive = true;
+        t.respawnTimer = 0;
+        t.bobPhase = idx * Math.PI;
+      });
+
+      // Spawn starter Jalebi on upper center bench
+      game.jalebis.push({
+        x: 386,
+        y: 178,
+        w: 28,
+        h: 28,
+        kind: 'SUGAR_RUSH',
+        bob: 0,
+        ttl: 16
+      });
+
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('pause-overlay').classList.add('hidden');
+      document.getElementById('end-overlay').classList.add('hidden');
+      syncHUD();
+    }
+
+    function togglePause() {
+      if (game.mode === 'playing') {
+        game.mode = 'paused';
+        document.getElementById('pause-overlay').classList.remove('hidden');
+      } else if (game.mode === 'paused') {
+        game.mode = 'playing';
+        document.getElementById('pause-overlay').classList.add('hidden');
+      }
+    }
+
+    function finishGame(won) {
+      game.mode = won ? 'victory' : 'gameover';
+      saveHighScore(game.score);
+
+      const box = document.getElementById('end-box');
+      const kicker = document.getElementById('end-kicker');
+      const heading = document.getElementById('end-heading');
+      const desc = document.getElementById('end-desc');
+
+      document.getElementById('end-score').textContent = String(Math.floor(game.score)).padStart(6, '0');
+      document.getElementById('end-hi').textContent = String(highScore).padStart(6, '0');
+      document.getElementById('end-combo').textContent = `x${game.maxCombo}`;
+      document.getElementById('end-jalebis').textContent = String(game.jalebisEaten);
+
+      if (won) {
+        audio.winFanfare();
+        box.className = 'bg-[#231236] border-4 border-amber-400 rounded-lg max-w-md w-full p-5 sm:p-6 text-center shadow-2xl';
+        kicker.textContent = 'CORRIDOR LIBERATED!';
+        kicker.className = 'text-[9px] text-amber-300 uppercase tracking-widest mb-2';
+        heading.textContent = 'RHINO BHATT DEFEATED!';
+        heading.className = 'text-lg sm:text-xl text-amber-300 leading-snug mb-2';
+        desc.textContent = 'Sharmila & Gauri totems shattered, jalebis devoured, and DPS legend prevails!';
+      } else {
+        audio.loseTune();
+        box.className = 'bg-[#2a0d1d] border-4 border-rose-500 rounded-lg max-w-md w-full p-5 sm:p-6 text-center shadow-2xl';
+        kicker.textContent = 'LATE SLIP ISSUED';
+        kicker.className = 'text-[9px] text-rose-400 uppercase tracking-widest mb-2';
+        heading.textContent = 'KNOCKED OUT BY BHATT!';
+        heading.className = 'text-lg sm:text-xl text-rose-400 leading-snug mb-2';
+        desc.textContent = 'Break Sharmila & Gauri totems early so Rhino Bhatt stops regenerating!';
+      }
+
+      document.getElementById('end-overlay').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 6. SIMULATION UPDATE (TOTEMS, JALEBIS, PLAYER & RHINO BHATT)
+    // =========================================================================
+    function update(dt) {
+      game.beamPulse += dt * 7;
+
+      if (game.mode !== 'playing') return;
+
+      // Hit-stop freeze frames for punchy 16-bit impact
+      if (game.hitStop > 0) {
+        game.hitStop = Math.max(0, game.hitStop - dt);
+        return;
+      }
+
+      if (game.shake > 0) {
+        game.shake = Math.max(0, game.shake - dt * 32);
+      }
+
+      // Combo decay timer
+      if (game.combo > 1) {
+        game.comboDecay -= dt;
+        if (game.comboDecay <= 0) {
+          resetCombo();
+        }
+      }
+
+      // Jalebi power-up spawning
+      game.jalebiSpawnTimer -= dt;
+      if (game.jalebiSpawnTimer <= 0) {
+        spawnJalebi();
+        game.jalebiSpawnTimer = 5.4;
+      }
+
+      // Player timers
+      player.fireCd = Math.max(0, player.fireCd - dt);
+      player.dashCd = Math.max(0, player.dashCd - dt);
+      player.invuln = Math.max(0, player.invuln - dt);
+      player.sugarRushTimer = Math.max(0, player.sugarRushTimer - dt);
+      player.shieldTimer = Math.max(0, player.shieldTimer - dt);
+
+      const hasSugar = player.sugarRushTimer > 0;
+      const hasShield = player.shieldTimer > 0;
+
+      // Player movement
+      if (player.dashTime > 0) {
+        player.dashTime -= dt;
+        if (Math.random() < 0.7) {
+          addSparks(player.x + player.w / 2, player.y + player.h / 2, '#67e8f9', 1, 45);
+        }
+      } else {
+        const speed = hasSugar ? 315 : 245;
+        let moveDir = 0;
+        if (input.left) moveDir -= 1;
+        if (input.right) moveDir += 1;
+
+        if (moveDir !== 0) {
+          player.facing = moveDir;
+          player.vx = moveDir * speed;
+          player.animStep += dt * (hasSugar ? 16 : 12);
+        } else {
+          player.vx = 0;
+          player.animStep = 0;
+        }
+
+        player.vy += 1240 * dt;
+      }
+
+      const prevFoot = player.y + player.h;
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
+
+      // Corridor walls
+      if (player.x < 18) player.x = 18;
+      if (player.x + player.w > W - 18) player.x = W - 18 - player.w;
+
+      // One-way corridor benches
+      player.grounded = false;
+      if (player.vy >= 0) {
+        for (const p of platforms) {
+          if (
+            player.x + player.w - 6 > p.x &&
+            player.x + 6 < p.x + p.w &&
+            prevFoot <= p.y + 7 &&
+            player.y + player.h >= p.y
+          ) {
+            player.y = p.y - player.h;
+            player.vy = 0;
+            player.grounded = true;
+            player.jumps = 2;
+          }
+        }
+      }
+
+      // Corridor floor
+      if (player.y + player.h >= FLOOR_Y) {
+        player.y = FLOOR_Y - player.h;
+        player.vy = 0;
+        player.grounded = true;
+        player.jumps = 2;
+      }
+
+      // Firing projectiles
+      if (input.fire && player.fireCd <= 0) {
+        const cd = hasSugar ? 0.13 : 0.25;
+        player.fireCd = cd;
+        const dmg = (hasShield ? 30 : 20) + (hasSugar ? 5 : 0);
+
+        const px = player.facing === 1 ? player.x + player.w + 2 : player.x - 16;
+        const py = player.y + 22;
+
+        if (hasSugar && hasShield) {
+          audio.shoot(true);
+          [-65, 0, 65].forEach((vy) => {
+            game.projectiles.push({
+              x: px,
+              y: py,
+              vx: player.facing * 560,
+              vy,
+              w: 16,
+              h: 10,
+              dmg,
+              style: 'mega'
+            });
+          });
+        } else if (hasSugar) {
+          audio.shoot(true);
+          game.projectiles.push({
+            x: px,
+            y: py,
+            vx: player.facing * 580,
+            vy: 0,
+            w: 16,
+            h: 8,
+            dmg,
+            style: 'sugar'
+          });
+        } else if (hasShield) {
+          audio.shoot(true);
+          game.projectiles.push({
+            x: px,
+            y: py - 2,
+            vx: player.facing * 500,
+            vy: 0,
+            w: 16,
+            h: 12,
+            dmg,
+            style: 'golden'
+          });
+        } else {
+          audio.shoot(false);
+          game.projectiles.push({
+            x: px,
+            y: py,
+            vx: player.facing * 480,
+            vy: 0,
+            w: 14,
+            h: 8,
+            dmg,
+            style: 'chalk'
+          });
+        }
+      }
+
+      // Ender-Dragon-style Sharmila & Gauri Totems Update (Healing Rhino Bhatt!)
+      let activeHealPerSec = 0;
+      for (const t of totems) {
+        t.bobPhase += dt * 3.2;
+
+        if (!t.alive) {
+          t.respawnTimer -= dt;
+          if (t.respawnTimer <= 0) {
+            t.alive = true;
+            t.hp = t.maxHp;
+            audio.totemRespawn();
+            addSparks(t.x + t.w / 2, t.y + t.h / 2, t.color, 16, 150);
+            addPopup(t.x + t.w / 2, t.y - 12, `${t.label} TOTEM RELINKED!`, t.color, 0.95);
+          }
+          continue;
+        }
+
+        // Only heal if Rhino Bhatt is injured
+        if (boss.hp < boss.maxHp) {
+          activeHealPerSec += t.healRate;
+        }
+      }
+
+      if (activeHealPerSec > 0 && boss.hp > 0) {
+        boss.healAccum += activeHealPerSec * dt;
+        if (boss.healAccum >= 5) {
+          const healAmt = Math.min(boss.maxHp - boss.hp, Math.floor(boss.healAccum));
+          boss.healAccum -= healAmt;
+          if (healAmt > 0) {
+            boss.hp += healAmt;
+            if (Math.random() < 0.45) {
+              addSparks(boss.x + boss.w / 2, boss.y + 24, '#34d399', 3, 75);
+            }
+          }
+        }
+      }
+
+      // Update Player Projectiles vs Totems & Rhino Bhatt
+      for (let i = game.projectiles.length - 1; i >= 0; i--) {
+        const pr = game.projectiles[i];
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+
+        if (pr.x < -30 || pr.x > W + 30 || pr.y < -20 || pr.y > H + 20) {
+          game.projectiles.splice(i, 1);
+          continue;
+        }
+
+        let consumed = false;
+
+        // Check Sharmila & Gauri Totems first so player can break healing beams
+        for (const t of totems) {
+          if (!t.alive) continue;
+          const bobY = t.y + Math.sin(t.bobPhase) * 6;
+          const tBox = { x: t.x, y: bobY, w: t.w, h: t.h };
+          if (overlaps(pr, tBox)) {
+            t.hp -= pr.dmg;
+            registerHitCombo();
+            game.score += pr.dmg * 4 * game.combo;
+            saveHighScore(game.score);
+            addSparks(pr.x, pr.y, t.color, 8, 130);
+            addPopup(t.x + t.w / 2, bobY - 8, `-${pr.dmg}`, t.color, 0.9);
+
+            if (t.hp <= 0) {
+              t.alive = false;
+              t.respawnTimer = 11.5;
+              game.shake = 10;
+              game.hitStop = 0.05;
+              game.score += 300 * game.combo;
+              saveHighScore(game.score);
+              audio.totemBreak();
+              addSparks(t.x + t.w / 2, bobY + t.h / 2, t.color, 26, 220);
+              addPopup(W / 2, 112, `HEAL TETHER BROKEN! (${t.label})`, '#fef08a', 1.15);
+            } else {
+              audio.hitBoss();
+            }
+
+            consumed = true;
+            break;
+          }
+        }
+
+        if (consumed) {
+          game.projectiles.splice(i, 1);
+          continue;
+        }
+
+        // Check Rhino Bhatt
+        if (overlaps(pr, boss)) {
+          boss.hp = Math.max(0, boss.hp - pr.dmg);
+          boss.flash = 0.09;
+          registerHitCombo();
+          game.score += pr.dmg * 6 * game.combo;
+          saveHighScore(game.score);
+          audio.hitBoss();
+          addSparks(pr.x, pr.y, '#fbbf24', 8, 150);
+          addPopup(boss.x + boss.w / 2 + (Math.random() * 26 - 13), boss.y + 12, `-${pr.dmg}`, '#fde047', 0.95);
+          game.projectiles.splice(i, 1);
+
+          if (!boss.enraged && boss.hp <= boss.maxHp * 0.5) {
+            boss.enraged = true;
+            game.shake = 10;
+            addPopup(boss.x + boss.w / 2, boss.y - 26, 'BHATT RAGE MODE!', '#f87171', 1.15);
+          }
+
+          if (boss.hp <= 0) {
+            game.score += 1500 * game.combo;
+            saveHighScore(game.score);
+            addSparks(boss.x + boss.w / 2, boss.y + boss.h / 2, '#ffb703', 38, 280);
+            syncHUD();
+            finishGame(true);
+            return;
+          }
+        }
+      }
+
+      // Jalebi Pickups
+      for (let i = game.jalebis.length - 1; i >= 0; i--) {
+        const j = game.jalebis[i];
+        j.bob += dt * 4.5;
+        j.ttl -= dt;
+        if (j.ttl <= 0) {
+          game.jalebis.splice(i, 1);
+          continue;
+        }
+
+        if (overlaps(player, j)) {
+          audio.jalebiPickup();
+          game.jalebisEaten++;
+          registerHitCombo();
+          game.score += 200 * game.combo;
+          saveHighScore(game.score);
+          player.hp = Math.min(player.maxHp, player.hp + 20);
+
+          if (j.kind === 'SUGAR_RUSH') {
+            player.sugarRushTimer = 8.0;
+            addSparks(j.x + 14, j.y + 14, '#fb923c', 16, 160);
+            addPopup(player.x + 16, player.y - 18, 'SUGAR RUSH! +20 HP', '#fb923c', 1.05);
+          } else {
+            player.shieldTimer = 8.0;
+            player.invuln = Math.max(player.invuln, 1.2);
+            addSparks(j.x + 14, j.y + 14, '#facc15', 16, 160);
+            addPopup(player.x + 16, player.y - 18, 'SHIELD ON! +20 HP', '#facc15', 1.05);
+          }
+
+          game.jalebis.splice(i, 1);
+        }
+      }
+
+      // =======================================================================
+      // 7. RHINO BHATT AI (CHARGE, STOMP SHOCKWAVE, DETENTION SLIPS)
+      // =======================================================================
+      boss.flash = Math.max(0, boss.flash - dt);
+      boss.timer -= dt;
+      const rageMult = boss.enraged ? 1.28 : 1.0;
+
+      if (boss.state === 'stalk') {
+        const dx = (player.x + player.w / 2) - (boss.x + boss.w / 2);
+        boss.facing = dx >= 0 ? 1 : -1;
+        boss.vx = boss.facing * 105 * rageMult;
+        boss.stride += dt * 8 * rageMult;
+
+        if (boss.timer <= 0) {
+          const pick = Math.random();
+          if (pick < 0.45) {
+            boss.state = 'windup';
+            boss.timer = boss.enraged ? 0.5 : 0.68;
+            boss.vx = 0;
+            boss.chargeDir = boss.facing;
+            addPopup(boss.x + boss.w / 2, boss.y - 22, 'CHARGE!', '#fda4af', 1.0);
+          } else if (pick < 0.75) {
+            boss.state = 'slipVolley';
+            boss.timer = 0.7;
+            boss.vx = 0;
+            const n = boss.enraged ? 3 : 2;
+            for (let k = 0; k < n; k++) {
+              const spread = (k - (n - 1) / 2) * 0.2;
+              const spd = (300 + k * 35) * rageMult;
+              game.enemyShots.push({
+                x: boss.facing === 1 ? boss.x + boss.w : boss.x - 22,
+                y: boss.y + 34 + k * 12,
+                vx: Math.cos(spread) * spd * boss.facing,
+                vy: Math.sin(spread) * spd - 45,
+                w: 24,
+                h: 15,
+                spin: 0
+              });
+            }
+            addPopup(boss.x + boss.w / 2, boss.y - 22, 'DETENTION SLIPS!', '#f87171', 0.95);
+          } else {
+            boss.state = 'stompJump';
+            boss.vy = -500;
+            boss.vx = boss.facing * 185 * rageMult;
+            boss.timer = 2.0;
+          }
+        }
+      } else if (boss.state === 'windup') {
+        boss.vx = -boss.chargeDir * 25;
+        if (Math.random() < 0.4) {
+          addSparks(boss.x + boss.w / 2, FLOOR_Y - 2, '#e2e8f0', 1, 60);
+        }
+        if (boss.timer <= 0) {
+          boss.state = 'charge';
+          boss.timer = 1.05;
+          boss.facing = boss.chargeDir;
+          boss.vx = boss.chargeDir * 445 * rageMult;
+        }
+      } else if (boss.state === 'charge') {
+        boss.stride += dt * 18;
+        if (Math.random() < 0.45) {
+          addSparks(boss.x + boss.w / 2, FLOOR_Y - 4, '#fed7aa', 1, 75);
+        }
+        if (boss.x <= 18 || boss.x + boss.w >= W - 18 || boss.timer <= 0) {
+          boss.x = Math.max(18, Math.min(W - 18 - boss.w, boss.x));
+          boss.vx = 0;
+          boss.state = 'stagger';
+          boss.timer = boss.enraged ? 0.6 : 0.85;
+          game.shake = 8;
+          audio.bossStomp();
+        }
+      } else if (boss.state === 'stagger') {
+        boss.vx = 0;
+        if (boss.timer <= 0) {
+          boss.state = 'stalk';
+          boss.timer = boss.enraged ? 0.95 : 1.35;
+        }
+      } else if (boss.state === 'stompJump') {
+        boss.vy += 1160 * dt;
+        if (boss.y + boss.h >= FLOOR_Y && boss.vy > 0) {
+          boss.y = FLOOR_Y - boss.h;
+          boss.vy = 0;
+          boss.vx = 0;
+          boss.state = 'stagger';
+          boss.timer = 0.7;
+          game.shake = 10;
+          audio.bossStomp();
+          addSparks(boss.x + boss.w / 2, FLOOR_Y, '#fbbf24', 16, 180);
+
+          [-1, 1].forEach((dir) => {
+            game.shockwaves.push({
+              x: boss.x + boss.w / 2 - 9,
+              y: FLOOR_Y - 16,
+              w: 18,
+              h: 16,
+              vx: dir * 310 * rageMult,
+              life: 1.8
+            });
+          });
+        }
+      } else if (boss.state === 'slipVolley') {
+        boss.vx = 0;
+        if (boss.timer <= 0) {
+          boss.state = 'stalk';
+          boss.timer = 1.1;
+        }
+      }
+
+      boss.x += boss.vx * dt;
+      if (boss.state !== 'stompJump') {
+        boss.vy += 1160 * dt;
+        boss.y += boss.vy * dt;
+        if (boss.y + boss.h >= FLOOR_Y) {
+          boss.y = FLOOR_Y - boss.h;
+          boss.vy = 0;
+        }
+      } else {
+        boss.y += boss.vy * dt;
+      }
+      boss.x = Math.max(18, Math.min(W - 18 - boss.w, boss.x));
+
+      // Enemy detention slips
+      for (let i = game.enemyShots.length - 1; i >= 0; i--) {
+        const es = game.enemyShots[i];
+        es.x += es.vx * dt;
+        es.y += es.vy * dt;
+        es.vy += 220 * dt;
+        es.spin += dt * 7;
+
+        if (es.x < -40 || es.x > W + 40 || es.y > FLOOR_Y + 6) {
+          game.enemyShots.splice(i, 1);
+          continue;
+        }
+
+        if (overlaps(es, player)) {
+          hurtPlayer(12, 'LATE SLIP');
+          game.enemyShots.splice(i, 1);
+        }
+      }
+
+      // Ground shockwaves
+      for (let i = game.shockwaves.length - 1; i >= 0; i--) {
+        const sw = game.shockwaves[i];
+        sw.x += sw.vx * dt;
+        sw.life -= dt;
+        if (sw.life <= 0 || sw.x < 0 || sw.x > W) {
+          game.shockwaves.splice(i, 1);
+          continue;
+        }
+        if (overlaps(sw, player)) {
+          hurtPlayer(14, 'STOMP WAVE');
+          game.shockwaves.splice(i, 1);
+        }
+      }
+
+      // Boss body contact
+      const bossBody = {
+        x: boss.x + 12,
+        y: boss.y + 12,
+        w: boss.w - 24,
+        h: boss.h - 12
+      };
+      if (overlaps(player, bossBody)) {
+        hurtPlayer(boss.state === 'charge' ? 20 : 12, 'BHATT RAM');
+      }
+
+      // Particles & popups
+      for (let i = game.particles.length - 1; i >= 0; i--) {
+        const pt = game.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 380 * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) game.particles.splice(i, 1);
+      }
+
+      for (let i = game.popups.length - 1; i >= 0; i--) {
+        const pop = game.popups[i];
+        pop.y += pop.vy * dt;
+        pop.life -= dt;
+        if (pop.life <= 0) game.popups.splice(i, 1);
+      }
+
+      syncHUD();
+    }
+
+    // =========================================================================
+    // 8. HUD DOM UPDATE
+    // =========================================================================
+    function syncHUD() {
+      const hpPct = Math.max(0, (player.hp / player.maxHp) * 100);
+      document.getElementById('hud-hp-bar').style.width = `${hpPct}%`;
+      document.getElementById('hud-hp-num').textContent = `${player.hp}`;
+
+      document.getElementById('hud-combo').textContent =
+        game.combo > 1 ? `COMBO x${game.combo}` : 'COMBO x1';
+
+      document.getElementById('hud-score').textContent =
+        String(Math.floor(game.score)).padStart(6, '0');
+      document.getElementById('hud-hi').textContent =
+        String(highScore).padStart(6, '0');
+
+      const bossPct = Math.max(0, Math.ceil((boss.hp / boss.maxHp) * 100));
+      document.getElementById('hud-boss-bar').style.width = `${bossPct}%`;
+      document.getElementById('hud-boss-pct').textContent = `${bossPct}%`;
+      document.getElementById('hud-boss-tag').textContent = boss.enraged ? 'BHATT!' : 'BHATT';
+
+      const aliveTotems = totems.filter((t) => t.alive).map((t) => t.label);
+      const totemEl = document.getElementById('hud-totem-status');
+      if (aliveTotems.length === 2) {
+        totemEl.textContent = 'TOTEMS: SHARMILA + GAURI HEALING';
+        totemEl.className = 'text-[8px] text-pink-300 mt-1 truncate';
+      } else if (aliveTotems.length === 1) {
+        totemEl.textContent = `TOTEM: ${aliveTotems[0]} HEALING`;
+        totemEl.className = 'text-[8px] text-amber-300 mt-1 truncate';
+      } else {
+        totemEl.textContent = 'TOTEMS BROKEN! NO HEAL!';
+        totemEl.className = 'text-[8px] text-emerald-300 mt-1 truncate';
+      }
+
+      const buffsEl = document.getElementById('hud-buffs');
+      const badges = [];
+      if (player.sugarRushTimer > 0) {
+        badges.push(
+          `<span class="px-1.5 py-0.5 rounded bg-orange-500 text-slate-950 font-bold">SUGAR ${player.sugarRushTimer.toFixed(1)}s</span>`
+        );
+      }
+      if (player.shieldTimer > 0) {
+        badges.push(
+          `<span class="px-1.5 py-0.5 rounded bg-amber-300 text-slate-950 font-bold">SHIELD ${player.shieldTimer.toFixed(1)}s</span>`
+        );
+      }
+      buffsEl.innerHTML = badges.length
+        ? badges.join('')
+        : '<span class="text-slate-400">JALEBI BUFFS: NONE</span>';
+    }
+
+    // =========================================================================
+    // 9. PIXEL / 16-BIT RETRO CANVAS RENDERER
+    // =========================================================================
+    function drawCorridorScene() {
+      // Warm 16-bit twilight school corridor backdrop
+      ctx.fillStyle = '#2a183b';
+      ctx.fillRect(0, 0, W, FLOOR_Y);
+
+      // Upper warm lantern wall band
+      ctx.fillStyle = '#3d2252';
+      ctx.fillRect(0, 0, W, 240);
+
+      // Retro school arches / windows
+      for (let wx = 64; wx < W - 80; wx += 190) {
+        ctx.fillStyle = '#1b0f29';
+        ctx.fillRect(wx, 44, 96, 118);
+        ctx.strokeStyle = '#ffb703';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(wx, 44, 96, 118);
+
+        // Warm window glow & mullions
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(wx + 6, 50, 84, 106);
+        ctx.fillStyle = '#3d2252';
+        ctx.fillRect(wx + 46, 50, 4, 106);
+        ctx.fillRect(wx + 6, 100, 84, 4);
+      }
+
+      // Lower DPS emerald dado stripe
+      ctx.fillStyle = '#065f46';
+      ctx.fillRect(0, 240, W, FLOOR_Y - 240);
+      ctx.fillStyle = '#ffb703';
+      ctx.fillRect(0, 236, W, 4);
+
+      // Lockers along corridor
+      for (let lx = 36; lx < W - 40; lx += 84) {
+        ctx.fillStyle = '#047857';
+        ctx.fillRect(lx, 256, 66, FLOOR_Y - 256);
+        ctx.strokeStyle = '#022c22';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(lx, 256, 66, FLOOR_Y - 256);
+        // Locker vents
+        ctx.fillStyle = '#022c22';
+        ctx.fillRect(lx + 16, 268, 34, 3);
+        ctx.fillRect(lx + 16, 275, 34, 3);
+        // Gold handle
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(lx + 54, 312, 4, 10);
+      }
+
+      // Top Arcade Signboard
+      ctx.fillStyle = '#140921';
+      ctx.fillRect(W / 2 - 170, 12, 340, 26);
+      ctx.strokeStyle = '#ffb703';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(W / 2 - 170, 12, 340, 26);
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '10px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('DPS CORRIDOR • 16-BIT', W / 2, 29);
+
+      // Corridor Benches / Platforms
+      for (const p of platforms) {
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(p.x, p.y, p.w, 4);
+        ctx.strokeStyle = '#271005';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+      }
+
+      // Checkered 16-bit Corridor Floor
+      ctx.fillStyle = '#1e1b4b';
+      ctx.fillRect(0, FLOOR_Y, W, H - FLOOR_Y);
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(0, FLOOR_Y, W, 6);
+
+      const tileW = 40;
+      for (let tx = 0; tx < W; tx += tileW) {
+        const idx = Math.floor(tx / tileW);
+        ctx.fillStyle = idx % 2 === 0 ? '#312e81' : '#1e1b4b';
+        ctx.fillRect(tx, FLOOR_Y + 6, tileW, 18);
+        ctx.fillStyle = idx % 2 === 0 ? '#1e1b4b' : '#312e81';
+        ctx.fillRect(tx, FLOOR_Y + 24, tileW, H - FLOOR_Y - 24);
+      }
+    }
+
+    function drawHealingTotemsAndBeams() {
+      const bossTargetX = boss.x + boss.w / 2;
+      const bossTargetY = boss.y + 34;
+
+      for (const t of totems) {
+        const bobY = t.y + Math.sin(t.bobPhase) * 6;
+        const cx = t.x + t.w / 2;
+        const cy = bobY + t.h / 2;
+
+        // Draw Ender-Dragon-style healing tether beam into Rhino Bhatt when alive & boss hurt
+        if (t.alive && boss.hp > 0 && boss.hp < boss.maxHp) {
+          ctx.save();
+          ctx.strokeStyle = t.color;
+          ctx.lineWidth = 5 + Math.sin(game.beamPulse) * 2;
+          ctx.globalAlpha = 0.72;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(bossTargetX, bossTargetY);
+          ctx.stroke();
+
+          // Bright inner core beam
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.globalAlpha = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(bossTargetX, bossTargetY);
+          ctx.stroke();
+
+          // Traveling healing pulses along beam
+          const prog = (game.beamPulse * 0.16) % 1;
+          const px = cx + (bossTargetX - cx) * prog;
+          const py = cy + (bossTargetY - cy) * prog;
+          ctx.fillStyle = '#fef08a';
+          ctx.globalAlpha = 1;
+          ctx.fillRect(px - 4, py - 4, 8, 8);
+          ctx.restore();
+        }
+
+        // Totem Label Badge above
+        ctx.save();
+        ctx.font = '8px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        const badgeW = ctx.measureText(t.label).width + 10;
+        ctx.fillStyle = '#140921';
+        ctx.fillRect(cx - badgeW / 2, bobY - 18, badgeW, 14);
+        ctx.strokeStyle = t.alive ? t.color : '#64748b';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(cx - badgeW / 2, bobY - 18, badgeW, 14);
+        ctx.fillStyle = t.alive ? t.glowColor : '#94a3b8';
+        ctx.fillText(t.label, cx, bobY - 8);
+        ctx.restore();
+
+        if (!t.alive) {
+          // Broken pedestal outline + respawn ring
+          ctx.save();
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(t.x + 6, bobY + 8, t.w - 12, t.h - 12);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '8px "Press Start 2P", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${Math.ceil(t.respawnTimer)}s`, cx, cy + 4);
+          ctx.restore();
+          continue;
+        }
+
+        // Pixel Totem Shrine Crystal
+        ctx.save();
+        ctx.fillStyle = '#1e1b4b';
+        ctx.fillRect(t.x + 4, bobY + 4, t.w - 8, t.h - 8);
+        ctx.strokeStyle = t.color;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(t.x + 4, bobY + 4, t.w - 8, t.h - 8);
+
+        // Inner glowing gem
+        ctx.fillStyle = t.color;
+        ctx.fillRect(t.x + 11, bobY + 11, t.w - 22, t.h - 22);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(t.x + 15, bobY + 15, 6, 6);
+
+        // Mini HP bar under totem
+        const tPct = Math.max(0, t.hp / t.maxHp);
+        ctx.fillStyle = '#09040f';
+        ctx.fillRect(t.x, bobY + t.h + 4, t.w, 5);
+        ctx.fillStyle = t.color;
+        ctx.fillRect(t.x, bobY + t.h + 4, t.w * tPct, 5);
+        ctx.restore();
+      }
+    }
+
+    function drawJalebis() {
+      for (const j of game.jalebis) {
+        const yOff = j.y + Math.sin(j.bob) * 4;
+        const cx = j.x + j.w / 2;
+        const cy = yOff + j.h / 2;
+
+        ctx.save();
+        // Retro glow halo
+        ctx.fillStyle = j.kind === 'SUGAR_RUSH'
+          ? 'rgba(251, 146, 60, 0.28)'
+          : 'rgba(250, 204, 21, 0.32)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 17, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Syrupy orange/gold spiral Jalebi loops
+        ctx.strokeStyle = j.kind === 'SUGAR_RUSH' ? '#f97316' : '#facc15';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 10, 0, Math.PI * 1.85);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#fed7aa';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx + 1, cy - 1, 5.5, 0.3, Math.PI * 1.7);
+        ctx.stroke();
+
+        // Tiny label tag
+        ctx.font = '7px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#140921';
+        ctx.fillRect(cx - 24, yOff - 14, 48, 11);
+        ctx.fillStyle = j.kind === 'SUGAR_RUSH' ? '#fdba74' : '#fef08a';
+        ctx.fillText('JALEBI', cx, yOff - 6);
+        ctx.restore();
+      }
+    }
+
+    function drawDPSHero() {
+      ctx.save();
+      if (player.invuln > 0 && Math.floor(player.invuln * 20) % 2 === 0) {
+        ctx.globalAlpha = 0.5;
+      }
+
+      const cx = player.x + player.w / 2;
+      const cy = player.y + player.h / 2;
+
+      // Shield bubble if Golden Jalebi active
+      if (player.shieldTimer > 0) {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.translate(cx, player.y);
+      ctx.scale(player.facing, 1);
+
+      const step = Math.sin(player.animStep) * 5;
+
+      // School Trousers / Baggy Pants
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-10 - step * 0.5, 36, 8, 16);
+      ctx.fillRect(2 + step * 0.5, 36, 8, 16);
+      // Shoes
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(-11 - step * 0.5, 51, 10, 6);
+      ctx.fillRect(1 + step * 0.5, 51, 10, 6);
+
+      // Crisp White DPS School Shirt
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-11, 16, 22, 22);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-11, 16, 22, 22);
+
+      // DPS Green Tie
+      ctx.fillStyle = '#059669';
+      ctx.fillRect(2, 17, 4, 17);
+      ctx.fillRect(1, 33, 6, 4);
+
+      // Head
+      ctx.fillStyle = '#fed7aa';
+      ctx.fillRect(-9, 2, 18, 14);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-9, 2, 18, 14);
+
+      // Dark Hair
+      ctx.fillStyle = '#1e1b4b';
+      ctx.fillRect(-10, 0, 20, 5);
+
+      // Eye
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(4, 7, 3, 3);
+
+      // White shirt arm
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-2 + step * 0.4, 20, 12, 6);
+      ctx.strokeRect(-2 + step * 0.4, 20, 12, 6);
+
+      ctx.restore();
+    }
+
+    function drawRhinoBhattBoss() {
+      ctx.save();
+      const cx = boss.x + boss.w / 2;
+      const isStompingAir = boss.state === 'stompJump' && boss.y + boss.h < FLOOR_Y - 2;
+      const bodyBob =
+        boss.state === 'windup'
+          ? Math.sin(game.beamPulse * 2.4) * 2
+          : boss.state === 'charge'
+          ? Math.sin(boss.stride * 1.4) * 2.5
+          : isStompingAir
+          ? -3
+          : Math.abs(Math.sin(boss.stride * 0.5)) * 1.5;
+
+      ctx.translate(cx, boss.y + bodyBob);
+
+      // Floating "BHATT" Name Tag above Rhino Bhatt
+      const tagBob = Math.sin(game.beamPulse * 0.6) * 2;
+      ctx.save();
+      ctx.fillStyle = boss.enraged ? '#dc2626' : '#1e1b4b';
+      ctx.strokeStyle = '#ffb703';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(-46, -30 + tagBob, 92, 18);
+      ctx.strokeRect(-46, -30 + tagBob, 92, 18);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '10px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('BHATT', 0, -17 + tagBob);
+      ctx.restore();
+
+      ctx.scale(boss.facing, 1);
+      if (boss.flash > 0) {
+        ctx.filter = 'brightness(2)';
+      }
+
+      // Indian One-Horned Rhino Palette (slate-grey armor plates, dark creases, black nasal horn)
+      const plateMain = boss.enraged ? '#78716c' : '#64748b';
+      const plateHighlight = boss.enraged ? '#a8a29e' : '#94a3b8';
+      const plateShadow = boss.enraged ? '#44403c' : '#475569';
+      const foldDark = '#1e293b';
+      const outlineDark = '#090d16';
+
+      const legSwing =
+        boss.state === 'windup'
+          ? -4
+          : isStompingAir
+          ? 5
+          : Math.sin(boss.stride) * 6;
+
+      // Small twitching rhino tail at rear (-X)
+      const tailWag = Math.sin(game.beamPulse * 1.3 + boss.stride) * 4;
+      ctx.strokeStyle = foldDark;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-48, 34);
+      ctx.lineTo(-57, 30 + tailWag);
+      ctx.lineTo(-60, 38 + tailWag);
+      ctx.stroke();
+
+      // Far / Background Stubby Armored Legs
+      ctx.fillStyle = plateShadow;
+      ctx.strokeStyle = outlineDark;
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(-36 - legSwing, 68, 17, 26);
+      ctx.strokeRect(-36 - legSwing, 68, 17, 26);
+      ctx.fillRect(14 + legSwing, 68, 17, 26);
+      ctx.strokeRect(14 + legSwing, 68, 17, 26);
+
+      // Thick Barrel Trunk Base
+      ctx.fillStyle = plateMain;
+      ctx.fillRect(-48, 22, 92, 50);
+      ctx.strokeRect(-48, 22, 92, 50);
+
+      // Signature Indian Rhino Armor Plates (Rear Rump Plate, Mid Barrel Plate, Heavy Shoulder Shield)
+      ctx.fillStyle = plateHighlight;
+      ctx.fillRect(-46, 24, 24, 10);
+      ctx.fillRect(-20, 24, 24, 10);
+      ctx.fillRect(6, 24, 34, 10);
+
+      // Deep Armored Skin Fold Creases + Subtle Armor Rivet Dots
+      ctx.fillStyle = foldDark;
+      // Rump-to-barrel fold
+      ctx.fillRect(-23, 22, 4, 48);
+      // Shoulder-to-barrel heavy armor fold
+      ctx.fillRect(4, 22, 5, 48);
+      // Neck armor crease
+      ctx.fillRect(24, 22, 3, 38);
+
+      // Armor plate rivet accents along ridges
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-40, 28, 2, 2);
+      ctx.fillRect(-30, 28, 2, 2);
+      ctx.fillRect(-14, 28, 2, 2);
+      ctx.fillRect(12, 28, 2, 2);
+      ctx.fillRect(28, 28, 2, 2);
+
+      // Near / Foreground Stubby Armored Legs + Hoof Toes
+      ctx.fillStyle = plateMain;
+      ctx.fillRect(-22 + legSwing, 70, 18, 26);
+      ctx.strokeRect(-22 + legSwing, 70, 18, 26);
+      ctx.fillRect(24 - legSwing, 70, 18, 26);
+      ctx.strokeRect(24 - legSwing, 70, 18, 26);
+
+      // Hoof details on stubby legs
+      ctx.fillStyle = foldDark;
+      ctx.fillRect(-22 + legSwing, 91, 18, 5);
+      ctx.fillRect(-16 + legSwing, 88, 2, 4);
+      ctx.fillRect(-10 + legSwing, 88, 2, 4);
+
+      ctx.fillRect(24 - legSwing, 91, 18, 5);
+      ctx.fillRect(30 - legSwing, 88, 2, 4);
+      ctx.fillRect(36 - legSwing, 88, 2, 4);
+
+      // Elongated Rhinoceros unicornis Head & Snout
+      const roarLift = boss.state === 'windup' || boss.state === 'slipVolley' ? -3 : 0;
+      ctx.fillStyle = plateMain;
+      ctx.fillRect(20, 22 + roarLift, 38, 36);
+      ctx.strokeRect(20, 22 + roarLift, 38, 36);
+
+      // Tapered Snout Bridge
+      ctx.fillStyle = plateHighlight;
+      ctx.fillRect(48, 26 + roarLift, 16, 18);
+      ctx.strokeRect(48, 26 + roarLift, 16, 18);
+      ctx.fillStyle = plateMain;
+      ctx.fillRect(46, 36 + roarLift, 18, 16);
+      ctx.strokeRect(46, 36 + roarLift, 18, 16);
+
+      // Small Pointed Ear on Crown of Head
+      const earTwitch = Math.sin(game.beamPulse * 1.9) > 0.65 ? -2 : 0;
+      ctx.fillStyle = plateShadow;
+      ctx.beginPath();
+      ctx.moveTo(24, 22 + roarLift);
+      ctx.lineTo(28, 9 + roarLift + earTwitch);
+      ctx.lineTo(36, 22 + roarLift);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // SINGLE Prominent Curved Black Nasal Horn (Indian One-Horned Rhino)
+      ctx.fillStyle = '#090d16';
+      ctx.strokeStyle = '#020617';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(52, 27 + roarLift);
+      ctx.quadraticCurveTo(64, 16 + roarLift, 61, 1 + roarLift);
+      ctx.quadraticCurveTo(69, 13 + roarLift, 63, 27 + roarLift);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Glossy rim highlight on the single black horn
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(58, 9 + roarLift, 2, 10);
+
+      // Snout Nostril
+      ctx.fillStyle = foldDark;
+      ctx.fillRect(58, 33 + roarLift, 3, 3);
+
+      // Determined Rhino Eye & Brow Ridge
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(34, 29 + roarLift, 7, 6);
+      ctx.strokeStyle = outlineDark;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(34, 29 + roarLift, 7, 6);
+
+      ctx.fillStyle = boss.enraged ? '#ef4444' : '#090d16';
+      ctx.fillRect(37, 31 + roarLift, 3, 3);
+
+      // Heavy armored brow ridge
+      ctx.fillStyle = foldDark;
+      ctx.fillRect(32, 25 + roarLift, 11, 3);
+
+      // Mouth / Jaw line (opens slightly when roaring/volleyballing slips)
+      ctx.fillStyle = foldDark;
+      ctx.fillRect(46, 46 + roarLift, 15, boss.state === 'slipVolley' || boss.state === 'windup' ? 5 : 2);
+
+      ctx.restore();
+    }
+
+    function drawEntitiesAndFX() {
+      // Player Projectiles
+      for (const pr of game.projectiles) {
+        ctx.save();
+        if (pr.style === 'sugar') {
+          ctx.fillStyle = '#fb923c';
+          ctx.fillRect(pr.x, pr.y, pr.w, pr.h);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(pr.x + 2, pr.y + 2, pr.w - 4, pr.h - 4);
+        } else if (pr.style === 'golden') {
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(pr.x, pr.y, pr.w, pr.h);
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(pr.x, pr.y, pr.w, pr.h);
+        } else if (pr.style === 'mega') {
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(pr.x, pr.y, pr.w, pr.h);
+          ctx.fillStyle = '#ff4d8d';
+          ctx.fillRect(pr.x + 4, pr.y + 2, pr.w - 8, pr.h - 4);
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(pr.x, pr.y, pr.w, pr.h);
+          ctx.fillStyle = '#10b981';
+          ctx.fillRect(pr.x + 2, pr.y + 2, pr.w - 4, pr.h - 4);
+        }
+        ctx.restore();
+      }
+
+      // Detention Slips
+      for (const es of game.enemyShots) {
+        ctx.save();
+        ctx.translate(es.x + es.w / 2, es.y + es.h / 2);
+        ctx.rotate(es.spin);
+        ctx.fillStyle = '#ffe4e6';
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-es.w / 2, -es.h / 2, es.w, es.h);
+        ctx.strokeRect(-es.w / 2, -es.h / 2, es.w, es.h);
+        ctx.fillStyle = '#be123c';
+        ctx.fillRect(-6, -2, 12, 4);
+        ctx.restore();
+      }
+
+      // Stomp Shockwaves
+      for (const sw of game.shockwaves) {
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(sw.x, sw.y, sw.w, sw.h);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(sw.x + 4, sw.y + 4, sw.w - 8, sw.h - 8);
+      }
+
+      // Pixel Sparks
+      for (const pt of game.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+        ctx.restore();
+      }
+
+      // Floating Arcade Popups
+      for (const pop of game.popups) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+        ctx.font = `${Math.round(9 * pop.scale)}px "Press Start 2P", monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#09040f';
+        ctx.fillText(pop.text, pop.x + 2, pop.y + 2);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
+      }
+    }
+
+    function renderFrame() {
+      ctx.save();
+      if (game.shake > 0) {
+        const sx = (Math.random() - 0.5) * game.shake;
+        const sy = (Math.random() - 0.5) * game.shake;
+        ctx.translate(sx, sy);
+      }
+
+      drawCorridorScene();
+      drawHealingTotemsAndBeams();
+      drawJalebis();
+      drawRhinoBhattBoss();
+      drawDPSHero();
+      drawEntitiesAndFX();
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 10. MAIN LOOP & KEYBOARD / POINTER INPUTS
+    // =========================================================================
+    let lastTimestamp = 0;
+
+    function loop(ts) {
+      if (!lastTimestamp) lastTimestamp = ts;
+      const dt = Math.min(0.05, (ts - lastTimestamp) / 1000);
+      lastTimestamp = ts;
+
+      update(dt);
+      renderFrame();
+
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+
+      if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (game.mode === 'playing' || game.mode === 'paused') {
+          togglePause();
+        }
+        return;
+      }
+
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = true;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+        if (!input.up) doJump();
+        input.up = true;
+      }
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyK') {
+        if (!input.dash) doDash();
+        input.dash = true;
+      }
+      if (e.code === 'KeyJ' || e.code === 'KeyZ') {
+        input.fire = true;
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = false;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') input.up = false;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyK') input.dash = false;
+      if (e.code === 'KeyJ' || e.code === 'KeyZ') input.fire = false;
+    });
+
+    // Left-click firing directly on the canvas
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button === 0 && game.mode === 'playing') {
+        audio.unlock();
+        input.fire = true;
+      }
+    });
+    window.addEventListener('mouseup', () => {
+      input.fire = false;
+    });
+
+    // Touch / Click arcade pad buttons
+    function attachPad(id, onPress, onRelease) {
+      const btn = document.getElementById(id);
+      const down = (ev) => {
+        ev.preventDefault();
+        audio.unlock();
+        btn.classList.add('is-pressed');
+        onPress();
+      };
+      const up = (ev) => {
+        ev.preventDefault();
+        btn.classList.remove('is-pressed');
+        if (onRelease) onRelease();
+      };
+      btn.addEventListener('mousedown', down);
+      btn.addEventListener('mouseup', up);
+      btn.addEventListener('mouseleave', up);
+      btn.addEventListener('touchstart', down, { passive: false });
+      btn.addEventListener('touchend', up, { passive: false });
+      btn.addEventListener('touchcancel', up, { passive: false });
+    }
+
+    attachPad('pad-left', () => (input.left = true), () => (input.left = false));
+    attachPad('pad-right', () => (input.right = true), () => (input.right = false));
+    attachPad('pad-fire', () => (input.fire = true), () => (input.fire = false));
+    attachPad('pad-jump', () => doJump(), null);
+    attachPad('pad-dash', () => doDash(), null);
+
+    // Top bar & overlay buttons
+    document.getElementById('btn-start').addEventListener('click', () => {
+      audio.unlock();
+      startNewGame();
+    });
+
+    document.getElementById('btn-retry').addEventListener('click', () => {
+      audio.unlock();
+      startNewGame();
+    });
+
+    document.getElementById('btn-pause').addEventListener('click', () => {
+      audio.unlock();
+      togglePause();
+    });
+
+    document.getElementById('btn-resume').addEventListener('click', () => {
+      audio.unlock();
+      togglePause();
+    });
+
+    document.getElementById('btn-pause-restart').addEventListener('click', () => {
+      audio.unlock();
+      startNewGame();
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      audio.unlock();
+      audio.muted = !audio.muted;
+      const btn = document.getElementById('btn-mute');
+      btn.textContent = audio.muted ? 'MUTE' : 'SFX';
+      btn.classList.toggle('text-slate-400', audio.muted);
+      btn.classList.toggle('text-lime-300', !audio.muted);
+    });
+
+    document.getElementById('btn-scanlines').addEventListener('click', () => {
+      stageWrap.classList.toggle('scanlines-active');
+      const active = stageWrap.classList.contains('scanlines-active');
+      const btn = document.getElementById('btn-scanlines');
+      btn.classList.toggle('text-amber-300', active);
+      btn.classList.toggle('text-slate-500', !active);
+    });
+
+    // Initialize HUD & start animation loop on load
+    syncHUD();
+    window.onload = function () {
+      requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>
